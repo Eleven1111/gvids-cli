@@ -1,6 +1,6 @@
 # gvids-cli
 
-**English** | [简体中文](README.zh-CN.md)
+English | [简体中文](./README.zh-CN.md)
 
 CLI and MCP server for **Google Vids** (`docs.google.com/videos`): list projects, read transcripts, export MP4/GIF, and drive AI Avatar / AI Video / AI Voiceover generation from the terminal or from an AI agent.
 
@@ -19,12 +19,12 @@ CLI and MCP server for **Google Vids** (`docs.google.com/videos`): list projects
 
 `<DOC_ID>` accepts either a bare ID or a full `docs.google.com/videos/d/...` URL. Add `--json` before the subcommand for machine-readable output.
 
-## Two backends
+## Two Backends
 
 - **`ego`** — reuses a Google account already signed in inside `ego-browser` (executes `page.fetch()` and native downloads in that session; **no cookies are exported to disk**).
 - **`http`** — pure `httpx` with `SAPISIDHASH`, using cookies saved by `gvids auth login` (a persistent Chrome profile).
 
-## Install
+## Installation
 
 ```bash
 git clone https://github.com/Eleven1111/gvids-cli.git
@@ -36,7 +36,7 @@ gvids --version
 
 Requires Python ≥ 3.12.
 
-## Quick start
+## Quick Start
 
 ```bash
 # 1. Bind a Google account that is already signed in to ego-browser
@@ -54,9 +54,9 @@ gvids generate avatar "$DOC_ID" --script "Your English narration script."
 gvids export "$DOC_ID" --format mp4 --out ./avatar.mp4
 ```
 
-Safe rehearsal flags for every `generate` command: `--dry-run` (validate only, no browser, no quota) and `--no-spend` (block any quota-consuming action, exit code 6).
+Safe rehearsal flags for every `generate` command: `--dry-run` (validate only, no browser, no quota) and `--no-spend` (block any quota-consuming action, exit code `6`).
 
-## MCP server
+## MCP Server (`mcp>=2.0.0`)
 
 ```json
 {
@@ -68,7 +68,45 @@ Safe rehearsal flags for every `generate` command: `--dry-run` (validate only, n
 
 Use `["mcp", "run", "--no-spend"]` (or `GVIDS_MCP_NO_SPEND=1`) to hide the 5 generation tools so an agent can only read and export.
 
-## Known limits
+Exposed MCP tools (14 total):
+- Read / project / export tools (9, always available): `gvids_auth_status`, `gvids_list_profiles`, `gvids_list`, `gvids_create`, `gvids_info`, `gvids_quota`, `gvids_transcript`, `gvids_presets`, `gvids_export`
+- Quota-spending generation tools (5, removed under `--no-spend`): `gvids_generate_video`, `gvids_generate_avatar`, `gvids_generate_voiceover`, `gvids_docs_to_video`, `gvids_slides_to_video`
+
+## Output Contract & Multi-Profile
+
+- **Multi-profile isolation**: Every command supports `--profile <name>` (or `GVIDS_PROFILE`), storing profile metadata under `~/.config/gvids-cli/profiles/<name>.json` with `0700` private directories (overridable via `GVIDS_CONFIG_DIR`).
+- **Typed exit codes & JSON output**: Pass `--json` before a subcommand for structured JSON; MCP responses return `{"ok": true, "profile": ..., ...}` or `{"ok": false, "profile": ..., "error": ..., "error_type": ...}` with `isError: true` on failure. CLI exit codes: `1` general error, `2` auth error, `3` permission denied (403), `4` API/RPC error, `5` export error, `6` blocked by `--no-spend`.
+
+## Design Philosophy
+
+- **Zero-cookie-export by default, pure HTTP when needed**: The `ego` backend reuses an already signed-in `ego-browser` session without exporting cookies to disk; the `http` backend runs pure `httpx` + `SAPISIDHASH` for headless read/export/quota calls.
+- **Spend-safe by construction**: Every quota-consuming command supports `--dry-run` and `--no-spend` (exit code `6`), and `mcp run --no-spend` physically removes all 5 generation tools from the MCP tool surface.
+- **Agent-friendly contracts**: Uniform `--json` output, typed exit codes, stdout-isolated stdio MCP transport, and automatic `isError=True` flagging on structured failures.
+
+## Directory Tree
+
+```text
+gvids-cli/
+├── LICENSE
+├── README.md
+├── README.zh-CN.md
+├── pyproject.toml
+├── src/gvids_cli/
+│   ├── cli.py              # Click CLI entry point (auth, projects, export, generate, mcp)
+│   ├── client.py           # Pure-HTTP httpx client + HTML bootstrap & export polling
+│   ├── config.py           # Profile paths, endpoints, and env var resolution
+│   ├── dispatch_ops.py     # Unified operation router across `ego` and `http` backends
+│   ├── ego_transport.py    # `ego-browser` session reuse (page.fetch & native downloads)
+│   ├── errors.py           # Typed error hierarchy & exit codes (1-6)
+│   ├── mcp_server.py       # MCPServer stdio host (14 tools) + `--no-spend` policy
+│   ├── ops_genai.py        # AI Avatar / Video / Voiceover / Docs & Slides workflows
+│   ├── ops_read.py         # List, info, transcript, presets, and quota operations
+│   ├── sapisidhash.py      # Google SAPISIDHASH request signing
+│   └── session.py          # Persistent Chrome login & multi-profile session storage
+└── tests/                  # 14 unit, export, and MCP guard tests (pytest)
+```
+
+## Known Limits
 
 - **AI Avatar does not support Chinese scripts yet** — Google answers "This language isn't supported yet". Use English, Japanese, etc.
 - Avatar generation must keep the editor tab open until it shows **Saved to Drive**; the CLI waits for this automatically.
@@ -82,6 +120,10 @@ Use `["mcp", "run", "--no-spend"]` (or `GVIDS_MCP_NO_SPEND=1`) to hide the 5 gen
 uv run pytest -v
 ```
 
+## Acknowledgements
+
+- Special thanks to [`ffroliva/gflow-cli`](https://github.com/ffroliva/gflow-cli) for inspiring the CLI and MCP engineering discipline of this project — including spend-safety guards (`--dry-run` / `--no-spend`), multi-profile isolation, and agent-friendly structured contracts.
+
 ## License
 
-[MIT](LICENSE)
+See [LICENSE](./LICENSE) (MIT).
