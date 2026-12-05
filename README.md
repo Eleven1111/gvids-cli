@@ -1,23 +1,87 @@
 # gvids-cli
 
-CLI & MCP server for **Google Vids** (`docs.google.com/videos`).
+**English** | [简体中文](README.zh-CN.md)
 
-## Architecture
-- **Pure HTTP (`httpx` + `SAPISIDHASH` + HTML Bootstrap)** for zero-browser runtime operations:
-  - `gvids auth status`, `gvids list`, `gvids create`, `gvids info`, `gvids quota`, `gvids transcript`, `gvids presets`, `gvids export` (`mp4` / `gif`)
-- **Hybrid Persistent Chrome Profile Engine** (with `--dry-run` / `--no-spend` guards) for GenAI workflows:
-  - `gvids generate video`, `gvids generate avatar`, `gvids generate voiceover`, `gvids generate from-doc`, `gvids generate from-slides`
-- **MCP Server (`mcp>=2.0.0`)** with stdout JSON-RPC isolation and `--no-spend` tool filtering (`14` tools total: `9` read/export/project tools + `5` spend-guarded GenAI tools).
+CLI and MCP server for **Google Vids** (`docs.google.com/videos`): list projects, read transcripts, export MP4/GIF, and drive AI Avatar / AI Video / AI Voiceover generation from the terminal or from an AI agent.
 
-## Quick Start
+> Unofficial. Reverse-engineered from the Google Vids web app; private endpoints may change without notice.
+
+## Features
+
+| Area | Commands |
+|---|---|
+| Auth | `auth use-ego`, `auth login`, `auth status`, `auth profiles` |
+| Projects | `list`, `create`, `info <DOC_ID>` |
+| Read | `transcript`, `presets` (53 preset avatars, 30 Gemini voices), `quota` |
+| Export | `export <DOC_ID> --format mp4\|gif --out FILE` (cloud render, poll, download) |
+| AI generation | `generate avatar`, `generate video`, `generate voiceover`, `generate from-doc`, `generate from-slides` |
+| MCP | `mcp run [--no-spend]` — 14 tools (9 read/export + 5 spend-guarded generation tools) |
+
+`<DOC_ID>` accepts either a bare ID or a full `docs.google.com/videos/d/...` URL. Add `--json` before the subcommand for machine-readable output.
+
+## Two backends
+
+- **`ego`** — reuses a Google account already signed in inside `ego-browser` (executes `page.fetch()` and native downloads in that session; **no cookies are exported to disk**).
+- **`http`** — pure `httpx` with `SAPISIDHASH`, using cookies saved by `gvids auth login` (a persistent Chrome profile).
+
+## Install
 
 ```bash
-uv tool install -e .
-gvids auth login --email demo.user@gmail.com
-gvids auth status
-gvids list
-gvids export <DOC_ID> --format mp4 --out ./out.mp4
+git clone https://github.com/Eleven1111/gvids-cli.git
+cd gvids-cli
+uv sync --extra dev
+uv tool install -e .      # installs `gvids` and `gvids-mcp`
+gvids --version
 ```
 
-## Disclaimer
-Unofficial tool reverse-engineered from `docs.google.com/videos`. Private Google endpoints may change without notice.
+Requires Python ≥ 3.12.
+
+## Quick start
+
+```bash
+# 1. Bind a Google account that is already signed in to ego-browser
+gvids auth use-ego --email you@gmail.com      # or set GVIDS_TARGET_EMAIL
+gvids auth status
+
+# 2. Browse and export
+gvids list
+gvids info <DOC_ID>
+gvids export <DOC_ID> --format mp4 --out ./out.mp4
+
+# 3. AI avatar narration (takes ~3-4 minutes)
+DOC_ID=$(gvids --json create | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+gvids generate avatar "$DOC_ID" --script "Your English narration script."
+gvids export "$DOC_ID" --format mp4 --out ./avatar.mp4
+```
+
+Safe rehearsal flags for every `generate` command: `--dry-run` (validate only, no browser, no quota) and `--no-spend` (block any quota-consuming action, exit code 6).
+
+## MCP server
+
+```json
+{
+  "mcpServers": {
+    "gvids": { "command": "gvids", "args": ["mcp", "run"], "timeoutSeconds": 600 }
+  }
+}
+```
+
+Use `["mcp", "run", "--no-spend"]` (or `GVIDS_MCP_NO_SPEND=1`) to hide the 5 generation tools so an agent can only read and export.
+
+## Known limits
+
+- **AI Avatar does not support Chinese scripts yet** — Google answers "This language isn't supported yet". Use English, Japanese, etc.
+- Avatar generation must keep the editor tab open until it shows **Saved to Drive**; the CLI waits for this automatically.
+- You cannot upload an arbitrary photo as an avatar. Use a preset, "Design a custom avatar", or "Personal avatar" in Google Vids.
+- With the `ego` backend, `gvids list` returns titles and dates only (`id` is `null`).
+- `quota` is only implemented for the `http` backend.
+
+## Development
+
+```bash
+uv run pytest -v
+```
+
+## License
+
+[MIT](LICENSE)
