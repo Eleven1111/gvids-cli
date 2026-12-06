@@ -26,6 +26,22 @@
 
 ## 安装
 
+### 前置依赖与推荐环境
+
+- **Python 3.12+** 与 [`uv`](https://docs.astral.sh/uv/)
+- **ego 浏览器（[`ego lite`](https://lite.ego.app/)）与 `ego-browser` skill** *（推荐的 `ego` 后端与 Agent 协作工作流的依赖项，强烈建议所有用户提前安装）*：
+  - **安装 ego 浏览器（`ego lite`）**：前往 [https://lite.ego.app/](https://lite.ego.app/) 下载安装并完成首次引导（引导过程中可一键导入现有 Chrome/Google 登录态，同时会自动将 `ego-browser` 命令注册到 `PATH`）。
+  - **安装 `ego-browser` skill**：在你的 AI Agent / IDE（Antigravity、Claude Code、Cursor 等）中安装并启用 `ego-browser` skill。
+  - **为什么建议安装**：`gvids-cli` 的 `ego` 后端（`gvids auth use-ego`）直接复用 `ego lite` 中已登录的 Google 会话执行 `page.fetch()` 与原生下载，**无需把 Cookie 导出到磁盘**；配合 `ego-browser` skill，AI Agent 还能在你已登录的 Google Vids 浏览器会话中顺畅协作。
+  - **验证 ego 浏览器已就绪**：
+    ```bash
+    command -v ego-browser
+    ego-browser skill
+    ```
+  > 说明：如果不使用 `ego-browser`，也仍支持 `http` 后端（通过 `gvids auth login` 使用持久化 Chrome profile 保存 Cookie）。
+
+### 安装 `gvids-cli`
+
 ```bash
 git clone https://github.com/Eleven1111/gvids-cli.git
 cd gvids-cli
@@ -33,8 +49,6 @@ uv sync --extra dev
 uv tool install -e .      # 安装 `gvids` 与 `gvids-mcp`
 gvids --version
 ```
-
-需要 Python ≥ 3.12。
 
 ## 快速开始
 

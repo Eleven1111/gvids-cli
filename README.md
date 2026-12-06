@@ -26,6 +26,22 @@ CLI and MCP server for **Google Vids** (`docs.google.com/videos`): list projects
 
 ## Installation
 
+### Prerequisites (Recommended)
+
+- **Python 3.12+** and [`uv`](https://docs.astral.sh/uv/)
+- **ego browser ([`ego lite`](https://lite.ego.app/)) & `ego-browser` skill** *(Required for the recommended `ego` backend & Agent-assisted workflows — strongly recommended for all users)*:
+  - **Install ego browser (`ego lite`)**: Download and install from [https://lite.ego.app/](https://lite.ego.app/), then complete the first-run onboarding (you can import your existing Chrome/Google session during onboarding; onboarding also registers `ego-browser` on your `PATH`).
+  - **Install the `ego-browser` skill**: Enable/install the `ego-browser` skill in your AI Agent / IDE (Antigravity, Claude Code, Cursor, etc.).
+  - **Why this matters**: `gvids-cli`'s `ego` backend (`gvids auth use-ego`) reuses your signed-in Google session inside `ego lite` for `page.fetch()` and native downloads **without exporting cookies to disk**, and pairing it with the `ego-browser` skill lets AI Agents collaborate smoothly in your logged-in Google Vids browser session.
+  - **Verify ego browser is ready**:
+    ```bash
+    command -v ego-browser
+    ego-browser skill
+    ```
+  > Note: If you prefer not to use `ego-browser`, the `http` backend (`gvids auth login`, which saves cookies via a persistent Chrome profile) also remains supported.
+
+### Install `gvids-cli`
+
 ```bash
 git clone https://github.com/Eleven1111/gvids-cli.git
 cd gvids-cli
@@ -33,8 +49,6 @@ uv sync --extra dev
 uv tool install -e .      # installs `gvids` and `gvids-mcp`
 gvids --version
 ```
-
-Requires Python ≥ 3.12.
 
 ## Quick Start
 

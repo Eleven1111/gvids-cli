@@ -114,7 +114,7 @@ def auth_login(ctx: click.Context, email: str, authuser: int, timeout: int) -> N
 @click.option("--max-authuser", default=4, show_default=True, type=int, help="Max Google multi-login index (u/0..u/N) to scan.")
 @click.pass_context
 def auth_use_ego(ctx: click.Context, email: str, max_authuser: int) -> None:
-    """Bind profile to an already logged-in `ego-browser` session (no cookies exported)."""
+    """Bind profile to an already logged-in ego browser (`ego lite`) session (recommended with `ego-browser` skill; no cookies exported)."""
     profile = ctx.obj["profile"]
     as_json = ctx.obj["as_json"]
     try:
